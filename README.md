@@ -418,7 +418,7 @@ arduino-cli upload --fqbn "esp32:esp32:jczn_2432s028r:PartitionScheme=no_ota" -p
 
 ## Credits
 
-- **上游项目**：[markseder/MotoNav-CYD](https://github.com/markseder/MotoNav-CYD)（MIT License，Copyright © 2026 Pavel Matveev）——本项目的硬件方案、仪表 UI 与 GPX 记录框架均基于其 V1.1.2。
+- **上游项目**：[markseder/MotoNav-CYD](https://github.com/markseder/MotoNav-CYD)（MIT License，Copyright © 2026 Pavel Matveev）——本项目的基础硬件方案、仪表 UI 与 GPX 记录框架均基于其 V1.1.2。
 - **本改版（MotoNav-CYD-Plus）**：[hellodk34 (hellodk34)](https://github.com/hellodk34) 二次开发——ST7789 / CYD2USB 硬件适配、BMP280 海拔/坡度/温度、表盘上限提升至 240 km/h、WiFi 配网 + GPX 自动上传（TRACKS + WebDAV）与 ntfy 推送等。
 
 > 安全提示：这是 DIY 项目。装车请务必使用带保险丝的电源、做好过压/浪涌保护、牢固固定并做好防水防震，屏幕安装在不妨碍视线与操控的位置。

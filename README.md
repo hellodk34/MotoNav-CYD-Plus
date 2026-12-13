@@ -301,7 +301,7 @@ arduino-cli upload --fqbn "esp32:esp32:jczn_2432s028r:PartitionScheme=no_ota" -p
 - **WebDAV 上传（可选）**：在 `secret.h` 里填 `WEBDAV_SERVER_URL` / `WEBDAV_USERNAME` / `WEBDAV_PASSWORD` 三项后，同一批行程会额外以 HTTP `PUT` 上传到该目录（`<目录>/<文件名>.GPX`，Basic 认证）。与 TRACKS 上传并存，互不影响；只传 GPX，CSV 从不参与。
 - **API Key**：写入 `secret.h` 的 `TRACKS_API_KEY`（`secret.h` 已加入 `.gitignore`，模板见 `secret.h.example`）。服务端按内容 SHA-256 去重，重复上传返回 `200` 也算成功。
 - **开关**：设置页第 2 页有 `AUTO UPLOAD` 开关；开启后，在**联网 + 有待上传行程**时后台以「批次」模型上传（开机连上后 / 每次行程结束后 / 失败后每 5 分钟重试）：触发时**一次性抓取全部待上传文件**，逐个流式上传；一条文件需向**所有已配置目标**都成功才置 `uploaded=1`，失败的保持 `0`（本批不立即重试，留给下一周期）。
-- **结果推送（ntfy）**：整批上传完（只要实际尝试过）就推送**一条** ntfy 通知，无论成功/失败都推，正文按已配置目标分别报「成功 n 条，失败 m 条」（如 `tracks成功2条失败0条；webdav成功2条失败0条`）。服务器/主题在 `secret.h` 配置：`NTFY_SH_SERVER`（默认官方 `https://ntfy.sh`）、`NTFY_SH_PUSH_TOPIC`（默认 `cyd_gpx_auto_upload_notify`）；手机装 ntfy App 订阅同名主题即可收到。全部目标无失败 `priority=3`，任一有失败 `priority=4`。
+- **结果推送（ntfy）**：整批上传完（只要实际尝试过）就推送**一条** ntfy 通知，无论成功/失败都推，正文按已配置目标分别报「成功 n 条，失败 m 条」（如 `tracks成功2条失败0条；webdav成功2条失败0条`）。服务器/主题/令牌在 `secret.h` 配置：`NTFY_SH_SERVER`（默认官方 `https://ntfy.sh`）、`NTFY_SH_PUSH_TOPIC`（默认 `cyd_gpx_auto_upload_notify`）、`NTFY_SH_TOKEN`（自建实例开启访问控制后填 `tk_...`，留空则匿名推送）；手机装 ntfy App 订阅同名主题即可收到。全部目标无失败 `priority=3`，任一有失败 `priority=4`。
 - **忽略某条行程**：在「RIDES」历史里**长按**当前行程，在「已忽略 / 待上传」间切换（`uploaded` 置 `2`）；点标题栏返回菜单。
 - **证书校验**：内置 Let's Encrypt 根证书 `ISRG Root X1` 校验服务器（上传与 ntfy 均校验），不跳过 TLS。
 

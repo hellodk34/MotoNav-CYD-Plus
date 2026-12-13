@@ -3,6 +3,12 @@
 #include "secret.h"
 #include "network.h"
 
+// 兼容尚未更新 secret.h 的旧配置：未定义 NTFY_SH_TOKEN 时视为「未配置」，
+// 仍按原来的匿名方式推送（官方 ntfy.sh / 未开认证的实例）。
+#ifndef NTFY_SH_TOKEN
+#define NTFY_SH_TOKEN ""
+#endif
+
 UploadManager Upload;
 
 // 覆盖 ESP32 core 的 weak 函数 getArduinoLoopTaskStackSize()：
@@ -433,6 +439,12 @@ void UploadManager::notifyStart() {
 
   _client.print("POST "); _client.print(_notifyPath); _client.print(" HTTP/1.1\r\n");
   _client.print("Host: "); _client.print(_notifyHost); _client.print("\r\n");
+  // 自建 ntfy 开启访问控制后需携带 access token；留空则不发该头，保持匿名发布。
+  if (NTFY_SH_TOKEN[0] != '\0') {
+    _client.print("Authorization: Bearer ");
+    _client.print(NTFY_SH_TOKEN);
+    _client.print("\r\n");
+  }
   _client.print("Content-Type: application/json\r\n");
   _client.print("Content-Length: "); _client.print((unsigned long)_notifyBody.length()); _client.print("\r\n");
   _client.print("Connection: close\r\n\r\n");
@@ -446,11 +458,12 @@ void UploadManager::notifyStart() {
 void UploadManager::notifyStep() {
   bool done = false;
   bool ok = false;
+  String code;
   if (_client.available()) {
     String statusLine = _client.readStringUntil('\n');
     statusLine.trim();
     int sp = statusLine.indexOf(' ');
-    String code = sp >= 0 ? statusLine.substring(sp + 1, sp + 4) : "";
+    code = sp >= 0 ? statusLine.substring(sp + 1, sp + 4) : "";
     ok = (code == "200");
     done = true;
   } else if (!_client.connected() || millis() - _stepStartMs > UPLOAD_SEND_TIMEOUT_MS) {
@@ -464,6 +477,10 @@ void UploadManager::notifyStep() {
                 _batchOkTracks + _batchOkWebDav,
                 _batchFailTracks + _batchFailWebDav,
                 ok ? "" : "（服务器未确认）");
+  if (code == "401" || code == "403") {
+    Serial.printf("[up] ntfy 认证失败 HTTP %s：检查 NTFY_SH_TOKEN 是否正确/是否已失效\n",
+                  code.c_str());
+  }
 }
 
 void UploadManager::tick() {

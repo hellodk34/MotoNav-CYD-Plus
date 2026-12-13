@@ -160,7 +160,7 @@ Connection: close
 
 ## 7. ntfy 推送逻辑
 
-上传结果通过 **ntfy 的 JSON 发布接口**推送（你 `byd_checkin_autox` / `ithome_push` 里同款接口）：POST 到服务器根 `/`，body 为 JSON。
+上传结果通过 **ntfy 的 JSON 发布接口**推送（你 `byd_checkin_autox` / `ithome_push` 里同款接口）：POST 到服务器根 `/`，body 为 JSON。若配置了 `NTFY_SH_TOKEN`，请求还会带上 `Authorization: Bearer <token>`（适配开启访问控制的自建实例）。
 
 ### 7.1 推送时机
 
@@ -195,7 +195,9 @@ Connection: close
 ### 7.3 非阻塞实现
 
 - `notifyStart()`：解析 `NTFY_SH_SERVER` 得到 host / port / path，复用同一个 `WiFiClientSecure` 连接、发送 POST，转 `UP_NOTIFY`；
+  - 若 `NTFY_SH_TOKEN` 非空，额外发送 `Authorization: Bearer <token>`；为空则完全保持原来的匿名请求；
 - `notifyStep()`：读状态行，`200` 视为服务器确认；超时 / 断开则收尾并带「（服务器未确认）」后缀；
+  - 返回 `401` / `403` 时，串口额外打印「ntfy 认证失败」，提示检查 `NTFY_SH_TOKEN`；
 - 连接失败不重试、不阻塞，直接跳过（`notify skipped`）。
 
 ### 7.4 TLS 校验
@@ -218,6 +220,7 @@ Connection: close
 | `WEBDAV_PASSWORD` | （空） | WebDAV Basic 认证密码 |
 | `NTFY_SH_SERVER` | `https://ntfy.sh` | ntfy 服务器（官方 / 自建实例） |
 | `NTFY_SH_PUSH_TOPIC` | `cyd_gpx_auto_upload_notify` | 推送主题 |
+| `NTFY_SH_TOKEN` | `""`（空） | ntfy access token（`tk_...`）；自建实例开启访问控制后必填，留空则匿名发布 |
 
 ### 8.2 `config.h`
 
@@ -246,10 +249,24 @@ Connection: close
 
 `parseHttpUrl()` 支持 `https://主机[:端口][/路径]` 形式，例如 `https://ntfy.example.com` 或带端口的 `https://host:8443`。
 
-注意两点：
+若自建实例开启了访问控制（`auth-default-access: deny-all`），还需要在 `secret.h` 里填 access token：
 
-1. **证书**：自建实例若用 Let's Encrypt 证书，内置的 ISRG Root X1 可直接校验；若用自签 / 内部 CA，需把 `upload.cpp` 里的 `ISRG_ROOT_X1` 换成对应根证书 PEM。
-2. **主题**：手机 ntfy App 里订阅与 `NTFY_SH_PUSH_TOPIC` 同名的主题即可收到推送。
+```cpp
+#define NTFY_SH_TOKEN "tk_xxxxxxxx"
+```
+
+token 由服务端生成（只显示一次）：
+
+```bash
+docker compose exec ntfy ntfy user add --role=admin dk
+docker compose exec ntfy ntfy token add --label="cyd-gpx" dk
+```
+
+注意三点：
+
+1. **令牌留空**：`#define NTFY_SH_TOKEN ""` 时不发 `Authorization` 头，仍按匿名方式推送，兼容官方 `ntfy.sh` 与未开认证的实例；
+2. **证书**：自建实例若用 Let's Encrypt 证书，内置的 ISRG Root X1 可直接校验；若用自签 / 内部 CA，需把 `upload.cpp` 里的 `ISRG_ROOT_X1` 换成对应根证书 PEM。
+3. **主题**：手机 ntfy App 里订阅与 `NTFY_SH_PUSH_TOPIC` 同名的主题即可收到推送；服务端开了 `deny-all` 后，**订阅端也要填用户名密码或同一个 token**，否则收不到通知。
 
 ---
 
